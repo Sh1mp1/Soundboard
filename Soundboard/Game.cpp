@@ -11,17 +11,20 @@ void Game::initVariables()
 	this->window = nullptr;
 	this->dt = 0.f;
 
-	this->gridSize = 64.f;
 
-
-
+	this->showMousePos = false;
+	
 	
 	this->inputText.setFont(font);
 	this->inputText.setCharacterSize(24);
 	this->inputText.setFillColor(sf::Color::Black);
 	this->inputText.setPosition(110, 80);
 
-	this->sounds.push_back(new Soundbox(sf::Vector2f(100.f, 100.f)));
+
+	this->soundboxPosition = sf::Vector2f(100.f, 80.f);
+
+	this->sounds.push_back(new Soundbox(this->soundboxPosition, true));
+
 }
 
 void Game::initFont()
@@ -30,7 +33,7 @@ void Game::initFont()
 	{
 		std::cout << "ERROR::GAME::COULDNT LOAD FONT" << '\n';
 	}
-	
+	this->mousePosText.setFont(this->font);
 }
 
 void Game::initGraphicsSettings()
@@ -165,8 +168,7 @@ void Game::pollEvents()
 			break;
 
 		case sf::Event::TextEntered:
-		
-			if (event.text.unicode == 8)  
+			if (event.text.unicode == 8)  //Backspace
 			{
 				this->userInput = "back";
 			}
@@ -174,8 +176,10 @@ void Game::pollEvents()
 			{
 				this->userInput += static_cast<char>(event.text.unicode);
 			}
-
-		
+			if (event.text.unicode == 106 || event.text.unicode == 74)	//j or J
+			{
+				this->showMousePos = !this->showMousePos;
+			}
 		}
 	}
 }
@@ -187,6 +191,24 @@ void Game::update()
 	for (auto& item : this->sounds)
 	{
 		item->update(this->dt, this->userInput, sf::Mouse::getPosition(*this->window), this->window->hasFocus());
+	}
+
+	if (this->sounds.back()->getInitializedState())
+	{
+		if (this->sounds.size() == 4)
+		{
+			this->soundboxPosition.y += 300.f;
+			this->soundboxPosition.x = 100.f;
+		}
+		else
+		{
+			this->soundboxPosition.x += 250.f;
+		}
+		if (this->sounds.size() < 8)
+		{
+			this->sounds.push_back(new Soundbox(this->soundboxPosition, false));
+		}
+		
 	}
 }
 
@@ -203,6 +225,13 @@ void Game::render()
 	for (auto& item : this->sounds)
 	{
 		item->render(*this->window);
+	}
+	if (this->showMousePos)
+	{
+		this->mousePosText.setPosition(sf::Mouse::getPosition(*this->window).x + 20.f, sf::Mouse::getPosition(*this->window).y + 20.f);
+		std::string pos = std::to_string(sf::Mouse::getPosition(*this->window).x) + " " + std::to_string(sf::Mouse::getPosition(*this->window).y);
+		this->mousePosText.setString(pos);
+		this->window->draw(this->mousePosText);
 	}
 
 	this->window->display();

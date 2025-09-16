@@ -20,12 +20,14 @@ private:
 	float gridSize;
 
 	std::vector<Soundbox*> sounds;
+	sf::Vector2f soundboxPosition;
 
 	sf::Text inputText;
 	std::string userInput = "";
 
 
-	std::map<std::string, int> supportedKeys;
+	sf::Text mousePosText;
+	bool showMousePos;
 
 	//Initialize functions
 	void initVariables();

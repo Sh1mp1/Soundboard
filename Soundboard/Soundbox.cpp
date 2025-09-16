@@ -5,14 +5,22 @@
 
 
 
-Soundbox::Soundbox(const sf::Vector2f pos)
+Soundbox::Soundbox(const sf::Vector2f pos, const bool initialized)
 {
+	this->initialized = initialized;
+
 	this->initFont();
+	this->initShape(pos);
 	this->initVariables(pos);
 }
 
 Soundbox::~Soundbox()
 {
+}
+
+const bool& Soundbox::getInitializedState() const
+{
+	return this->initialized;
 }
 
 void Soundbox::initFont()
@@ -24,21 +32,100 @@ void Soundbox::initFont()
 
 	this->pathText.setFont(this->font);
 }
+void Soundbox::updateSoundbox(const float& dt, const std::string user_input, const sf::Vector2i mouse_pos, const bool window_in_focus)
+{
+	if (!this->updateText && this->pathText.getString().isEmpty())
+	{
+		this->pathText.setString("Insert File Path");
+	}
+
+
+
+
+	if (sf::Keyboard::isKeyPressed(sf::Keyboard::Enter))
+	{
+		this->updateText = false;
+
+		this->pathText.setPosition(sf::Vector2f(this->textbox.getPosition().x + (this->textbox.getSize().x / 2) - (this->pathText.getGlobalBounds().width / 2),
+			this->pathText.getPosition().y));
+	}
+
+	if (sf::Mouse::isButtonPressed(sf::Mouse::Left) && this->textbox.getGlobalBounds().contains(sf::Vector2f(mouse_pos.x, mouse_pos.y)))
+	{
+		this->updateText = true;
+		this->pathText.setString("");
+	}
+
+	if (sf::Mouse::isButtonPressed(sf::Mouse::Left) && this->playButton.getGlobalBounds().contains(sf::Vector2f(mouse_pos.x, mouse_pos.y)) && window_in_focus)
+	{
+		this->play();
+	}
+
+	if (sf::Mouse::isButtonPressed(sf::Mouse::Left) && this->stopButton.getGlobalBounds().contains(sf::Vector2f(mouse_pos.x, mouse_pos.y)) && window_in_focus)
+	{
+		if (this->sound.getStatus() == sf::SoundSource::Playing)
+		{
+			this->sound.stop(); 
+		}
+	}
+
+	if (this->updateText)
+	{
+		if (user_input == "back")
+		{
+
+			if (!this->pathString.empty())
+			{
+
+				this->pathString.pop_back();
+			}
+			return;
+
+		}
+		this->pathString += user_input;
+		this->pathText.setString(this->pathString);
+	}
+}
 void Soundbox::play()
 {
 	std::string path = "Sounds/" + this->pathText.getString() + ".mp3";
 	if (!this->soundBuffer.loadFromFile(path))
 	{
-		std::cout << "ERROR::SOUNDBOX::COULDNT LOAD SOUNDBUFFER\n";
-		return;
+		path = "Sounds/" + this->pathText.getString() + ".wav";
+		if (!this->soundBuffer.loadFromFile(path))
+		{
+			std::cout << "ERROR::SOUNDBOX::COULDNT LOAD SOUNDBUFFER\n";
+			return;
+		}		
 	}
 
 	this->sound.setBuffer(this->soundBuffer);
 	this->sound.play();
+
+	
+}
+void Soundbox::initShape(const sf::Vector2f pos)
+{
+	this->circle.setFillColor(sf::Color(200, 200, 200, 20));
+	this->circle.setOutlineThickness(5.f);
+	this->circle.setOutlineColor(sf::Color::White);
+	this->circle.setPosition(pos);
+	this->circle.setRadius(100.f);
+
+
+	this->horizontal.setSize(sf::Vector2f(120.f, 10.f));
+	this->horizontal.setFillColor(sf::Color::White);
+	this->horizontal.setOrigin(120.f / 2.f, 10.f / 2.f);
+	this->horizontal.setPosition(pos + sf::Vector2f(this->circle.getRadius(), this->circle.getRadius()));
+
+
+	this->vertical.setSize(sf::Vector2f(10.f, 120.f));
+	this->vertical.setFillColor(sf::Color::White);
+	this->vertical.setOrigin(10.f / 2.f, 120.f / 2.f);
+	this->vertical.setPosition(pos + sf::Vector2f(100.f, 100.f));
 }
 void Soundbox::initVariables(const sf::Vector2f pos)
 {
-	this->soundInitialized = false;
 	this->updateText = false;
 	
 
@@ -68,65 +155,74 @@ void Soundbox::initVariables(const sf::Vector2f pos)
 
 	if (!this->playButtonTexture.loadFromFile("Textures/Play.png"))
 	{
+	}
+
+	//this->playButton.setScale(scaleX, scaleY);
+	this->playButton.setTexture(this->playButtonTexture);
+	this->playButton.setScale(sf::Vector2f(0.15f, 0.15f));
+	//this->playButton.setSize(sf::Vector2f(200.f, 200.f));
+	this->playButton.setPosition(pos.x,
+								 pos.y + 175.f);
+
+	if (!this->stopButtonTexture.loadFromFile("Textures/Stop.png"))
+	{
 		std::cout << "ERROR::SOUNDBOX::COULDNT LOAD TEXTURE";
 	}
-	this->playButton.setTexture(this->playButtonTexture);
-	this->playButton.setScale(sf::Vector2f(0.25f, 0.25f));
-	this->playButton.setPosition(pos.x + (this->box.getGlobalBounds().width / 2) - (this->playButton.getGlobalBounds().width / 2),
-								 pos.y + 160);
+	this->stopButton.setTexture(this->stopButtonTexture);
+	this->stopButton.setScale(sf::Vector2f(0.32f, 0.32f));
+	this->stopButton.setPosition(pos.x + this->playButton.getGlobalBounds().width + 10.f, this->playButton.getPosition().y);
+
 }
 
 void Soundbox::update(const float& dt, const std::string user_input, const sf::Vector2i mouse_pos, const bool window_in_focus)
 {
-	if (!this->updateText && this->pathText.getString().isEmpty())
+	if (this->initialized)
 	{
-		this->pathText.setString("Insert File Path");
+		this->updateSoundbox(dt, user_input, mouse_pos, window_in_focus);
 	}
 
 
-
-
-	if (sf::Keyboard::isKeyPressed(sf::Keyboard::Enter))
+	else
 	{
-		this->updateText = false;
-
-		this->pathText.setPosition(sf::Vector2f(this->textbox.getPosition().x + (this->textbox.getSize().x / 2) - (this->pathText.getGlobalBounds().width / 2),
-												this->pathText.getPosition().y));
-	}
-
-	if (sf::Mouse::isButtonPressed(sf::Mouse::Left) && this->textbox.getGlobalBounds().contains(sf::Vector2f(mouse_pos.x, mouse_pos.y)))
-	{
-		this->updateText = true;
-		this->pathText.setString("");
-	}
-
-	if (sf::Mouse::isButtonPressed(sf::Mouse::Left) && this->playButton.getGlobalBounds().contains(sf::Vector2f(mouse_pos.x, mouse_pos.y)) && window_in_focus)
-	{
-		this->play();
-	}
-
-	if (this->updateText)
-	{
-		if (user_input == "back")
+		if (this->circle.getGlobalBounds().contains(sf::Vector2f(mouse_pos.x, mouse_pos.y)))
 		{
-			
-			if (!this->pathString.empty())
+			this->circle.setFillColor(sf::Color(200, 200, 200, 100));
+			if (sf::Mouse::isButtonPressed(sf::Mouse::Left))
 			{
+				this->initialized = true;
 
-				this->pathString.pop_back();
 			}
-			return;
-			
+
 		}
-		this->pathString += user_input;
-		this->pathText.setString(this->pathString);
+		else
+		{
+			this->circle.setFillColor(sf::Color(200, 200, 200, 20));
+		}
 	}
 }
 void Soundbox::render(sf::RenderTarget& target)
 {
-	target.draw(this->box);
-	target.draw(this->sprite);
-	target.draw(this->textbox);
-	target.draw(this->pathText);
-	target.draw(this->playButton);
+
+	if (this->initialized)
+	{
+		target.draw(this->box);
+		target.draw(this->sprite);
+		target.draw(this->textbox);
+		target.draw(this->pathText);
+		target.draw(this->playButton);
+		target.draw(this->stopButton);
+
+		//sf::RectangleShape box(sf::Vector2f(this->stopButton.getGlobalBounds().width, this->stopButton.getGlobalBounds().height));
+		//box.setPosition(this->stopButton.getPosition());
+		//box.setFillColor(sf::Color(100, 0, 0, 50));
+		//target.draw(box);
+	}
+	
+	else
+	{
+		target.draw(this->circle);
+		target.draw(this->horizontal);
+		target.draw(this->vertical);
+	}
+		
 }
