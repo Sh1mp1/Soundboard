@@ -38,6 +38,11 @@ private:
 	void initStates();
 	void initKeys();
 
+	void resetPosition();
+
+	void save_to_file();
+	void load_from_file();
+
 public:
 	Game();
 	~Game();

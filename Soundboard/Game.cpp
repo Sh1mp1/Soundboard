@@ -91,17 +91,87 @@ void Game::initKeys()
 	//ifs.close();
 }	//
 
+void Game::resetPosition()
+{
+	this->soundboxPosition = sf::Vector2f(100.f, 80.f);
+	for (int i = 0; i < this->sounds.size(); ++i)
+	{
+		this->sounds[i]->setPosition(soundboxPosition);
+
+		std::cout << "INDEX " << i << " POS" << soundboxPosition.x << " " << soundboxPosition.y << '\n';
+
+		if (i < 7 && i != 3)
+		{
+			this->soundboxPosition.x += 250;
+		}
+
+		if (i == 3)
+		{
+			this->soundboxPosition = sf::Vector2f(100.f, 380.f);
+		}	
+	}
+
+	if (this->sounds.size() < 4)
+	{
+		this->soundboxPosition.x -= 250.f;
+	}
+}
+
+void Game::save_to_file()
+{
+	std::ofstream out_file;
+	out_file.open("Sounds/saved");
+	if (out_file.is_open())
+	{
+		for (auto& i : this->sounds)
+		{
+			out_file << i->getPathString() << '\n';
+		}
+	}
+}
+
+void Game::load_from_file()
+{
+	std::ifstream in_file;
+	in_file.open("Sounds/saved");
+
+	if (in_file.is_open())
+	{
+		int i = 0;
+		std::string line;
+		while (std::getline(in_file, line))
+		{
+			if (line == "") break;
+			this->sounds[i]->initialize(line);
+			++i;
+			if (this->sounds.size() == 4)
+			{
+				this->soundboxPosition.y += 300.f;
+				this->soundboxPosition.x = 100.f;
+			}
+			else
+			{
+				this->soundboxPosition.x += 250.f;
+			}
+			if (this->sounds.size() < 8)
+			{
+				this->sounds.push_back(new Soundbox(this->soundboxPosition, false));
+			}
+		}
+	}
+}
+
+
+
 
 //Constructor & Destructor
 Game::Game()
 {
 	this->initVariables();
 	this->initFont();
-	this->initGraphicsSettings();
 	this->initWindow();
-	this->initKeys();
-	this->initStateData();
-	this->initStates();	
+
+	this->load_from_file();
 }
 
 
@@ -117,6 +187,8 @@ Game::~Game()
 	//}
 
 	delete this->window;
+
+	this->save_to_file();
 
 	for (auto& i : this->sounds)
 	{
@@ -188,14 +260,25 @@ void Game::update()
 {
 	this->pollEvents();
 
-	for (auto& item : this->sounds)
+	for (int i = 0; i < this->sounds.size() ; ++i)
 	{
-		item->update(this->dt, this->userInput, sf::Mouse::getPosition(*this->window), this->window->hasFocus());
+		this->sounds[i]->update(this->dt, this->userInput, sf::Mouse::getPosition(*this->window), this->window->hasFocus());
+
+		if (this->sounds[i]->getEnd())
+		{
+			//Remove soundbox
+			delete this->sounds[i];
+			std::cout << "DELETE";
+			this->sounds.erase(this->sounds.begin() + i);
+			std::cout << " " << i << '\n';
+
+			this->resetPosition();
+		}
 	}
 
 	if (this->sounds.back()->getInitializedState())
 	{
-		if (this->sounds.size() == 4)
+		if (this->soundboxPosition.x == 850.f)
 		{
 			this->soundboxPosition.y += 300.f;
 			this->soundboxPosition.x = 100.f;
@@ -204,6 +287,7 @@ void Game::update()
 		{
 			this->soundboxPosition.x += 250.f;
 		}
+
 		if (this->sounds.size() < 8)
 		{
 			this->sounds.push_back(new Soundbox(this->soundboxPosition, false));
@@ -229,7 +313,8 @@ void Game::render()
 	if (this->showMousePos)
 	{
 		this->mousePosText.setPosition(sf::Mouse::getPosition(*this->window).x + 20.f, sf::Mouse::getPosition(*this->window).y + 20.f);
-		std::string pos = std::to_string(sf::Mouse::getPosition(*this->window).x) + " " + std::to_string(sf::Mouse::getPosition(*this->window).y);
+		std::string pos = std::to_string(sf::Mouse::getPosition(*this->window).x) + " " + std::to_string(sf::Mouse::getPosition(*this->window).y)
+							+ '\n' + std::to_string(this->soundboxPosition.x) + " " + std::to_string(this->soundboxPosition.y);
 		this->mousePosText.setString(pos);
 		this->window->draw(this->mousePosText);
 	}

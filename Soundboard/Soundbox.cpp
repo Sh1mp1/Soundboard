@@ -8,6 +8,7 @@
 Soundbox::Soundbox(const sf::Vector2f pos, const bool initialized)
 {
 	this->initialized = initialized;
+	this->end = false;
 
 	this->initFont();
 	this->initShape(pos);
@@ -23,6 +24,41 @@ const bool& Soundbox::getInitializedState() const
 	return this->initialized;
 }
 
+const bool& Soundbox::getEnd() const
+{
+	return this->end;
+}
+
+const std::string Soundbox::getPathString() const
+{
+	return this->pathString;
+}
+
+void Soundbox::initialize(const std::string path_string)
+{
+	this->initialized = true;
+	this->pathString = path_string;
+	this->pathText.setString(path_string);
+}
+
+void Soundbox::setPosition(const sf::Vector2f pos)
+{
+	this->box.setPosition(pos);
+
+	this->box.setPosition(pos);
+	this->textbox.setPosition(sf::Vector2f(pos.x, pos.y + 125.f));
+	this->pathText.setPosition(this->textbox.getPosition());
+	this->sprite.setPosition(pos.x + (this->box.getGlobalBounds().width / 2) - (this->sprite.getGlobalBounds().width / 2),
+		pos.y);
+	this->playButton.setPosition(pos.x,
+		pos.y + 175.f);
+	this->stopButton.setPosition(pos.x + this->playButton.getGlobalBounds().width + 10.f, this->playButton.getPosition().y);
+	this->circle.setPosition(pos);
+	this->horizontal.setPosition(pos + sf::Vector2f(this->circle.getRadius(), this->circle.getRadius()));
+	this->vertical.setPosition(pos + sf::Vector2f(100.f, 100.f));
+
+}
+
 void Soundbox::initFont()
 {
 	if (!this->font.loadFromFile("Font/Roboto-Black.ttf"))
@@ -34,6 +70,20 @@ void Soundbox::initFont()
 }
 void Soundbox::updateSoundbox(const float& dt, const std::string user_input, const sf::Vector2i mouse_pos, const bool window_in_focus)
 {
+
+
+	if (this->box.getGlobalBounds().contains(sf::Vector2f(mouse_pos.x, mouse_pos.y)))
+	{
+		this->box.setFillColor(sf::Color(200, 200, 200, 100));
+	}
+	else
+	{
+		this->box.setFillColor(sf::Color(200, 200, 200, 75));
+	}
+
+
+
+
 	if (!this->updateText && this->pathText.getString().isEmpty())
 	{
 		this->pathText.setString("Insert File Path");
@@ -84,6 +134,13 @@ void Soundbox::updateSoundbox(const float& dt, const std::string user_input, con
 		}
 		this->pathString += user_input;
 		this->pathText.setString(this->pathString);
+	}
+
+
+	//Remove button
+	if (sf::Mouse::isButtonPressed(sf::Mouse::Right) && this->sprite.getGlobalBounds().contains(sf::Vector2f(mouse_pos.x, mouse_pos.y)))
+	{
+		this->end = true;
 	}
 }
 void Soundbox::play()
